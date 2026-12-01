@@ -1,7 +1,21 @@
 # Build script for Tournament Manager plugin
-# Use local JDK 25 if JAVA_HOME is not already set (e.g., in CI)
+# Use a bundled JDK 25 if JAVA_HOME is not already set (e.g., in CI)
 if (-not $env:JAVA_HOME) {
-    $env:JAVA_HOME = "C:\Users\Matthew\OneDrive\Programming\mc-plugins\jdk25"
+    $candidates = @(
+        (Join-Path $PSScriptRoot "jdk25"),
+        (Join-Path (Split-Path $PSScriptRoot -Parent) "jdk25")
+    )
+    foreach ($candidate in $candidates) {
+        if (Test-Path (Join-Path $candidate "bin\java.exe")) {
+            $env:JAVA_HOME = (Resolve-Path $candidate).Path
+            break
+        }
+    }
+    if (-not $env:JAVA_HOME) {
+        Write-Host "JAVA_HOME is not set and no bundled jdk25 folder was found next to this script." -ForegroundColor Red
+        Write-Host "Install JDK 21+ and set JAVA_HOME, or place a JDK in '$(Join-Path $PSScriptRoot 'jdk25')'." -ForegroundColor Red
+        exit 1
+    }
 }
 
 $mvnArgs = @("clean", "package")
